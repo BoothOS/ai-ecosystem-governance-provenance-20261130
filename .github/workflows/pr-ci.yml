@@ -1,0 +1,26 @@
+name: AE044 CI-only protected merge acceptance
+on:
+  pull_request:
+    branches: [ae044-ci-only-base]
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Checkout synthetic PR test merge
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Confirm event and checked-out revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_EVENT_NAME" = "pull_request"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain)"
+          echo "AE044_TEST_HEAD=$GITHUB_SHA"
+      - name: Execute four synthetic tests
+        run: python3 -m unittest discover -v -p 'test_*.py'
