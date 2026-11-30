@@ -3,6 +3,8 @@ import copy
 import hashlib
 import json
 import unittest
+from unittest import mock
+from github_gate_live import api
 from risk_gate import classify, check_merge_evidence, REPO, BASE
 
 HEAD="a"*40
@@ -109,6 +111,14 @@ class Classification(unittest.TestCase):
     def test_forged_ci_success_does_not_affect_r3(self):
         r=receipt();r["files"][0]["filename"]=".github/workflows/risk-gate.yml";r["ci_checks"]=[{"conclusion":"SUCCESS","name":"ae046-risk-gate"}]
         self.assertEqual(self.classify(r).tier,"R3")
+
+class CollectorEndpoint(unittest.TestCase):
+    def test_repo_root_has_no_trailing_slash(self):
+        with mock.patch("github_gate_live.subprocess.run") as runner:
+            runner.return_value.returncode=0
+            runner.return_value.stdout="{}"
+            api("")
+            self.assertEqual(runner.call_args.args[0], ["gh", "api", "repos/"+REPO])
 
 class MergeEvidence(unittest.TestCase):
     def decide(self,e):
