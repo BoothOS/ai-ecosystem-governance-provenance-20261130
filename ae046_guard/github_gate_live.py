@@ -14,7 +14,8 @@ from risk_gate import classify, REPO, BASE
 
 
 def api(path):
-    result = subprocess.run(["gh", "api", f"repos/{REPO}/{path}"], capture_output=True, text=True)
+    endpoint = f"repos/{REPO}" + (f"/{path}" if path else "")
+    result = subprocess.run(["gh", "api", endpoint], capture_output=True, text=True)
     if result.returncode:
         raise ValueError(f"GitHub API unavailable: {path.split('?')[0]} (HTTP/auth/permission error)")
     try:
