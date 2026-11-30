@@ -1,0 +1,41 @@
+name: AE041 Synthetic Provenance
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+  attestations: write
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout exact commit
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Prove exact checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain)"
+          echo "AE041_HEAD=$GITHUB_SHA"
+      - name: Run four tests and build synthetic artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -v -p 'test_*.py'
+          python3 build.py
+          sha256sum dist/synthetic-release.json
+      - name: Attest build provenance
+        uses: actions/attest@v4
+        with:
+          subject-path: dist/synthetic-release.json
+      - name: Retain synthetic artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ae041-synthetic-release
+          path: dist/synthetic-release.json
+          retention-days: 1
+          if-no-files-found: error
