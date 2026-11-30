@@ -1,0 +1,30 @@
+name: AE043 Pull Request CI
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Checkout PR test merge revision
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify exact event revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_EVENT_NAME" = "pull_request"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain)"
+          echo "AE043_EVENT=$GITHUB_EVENT_NAME"
+          echo "AE043_TEST_HEAD=$GITHUB_SHA"
+      - name: Run four unit tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -v -p 'test_*.py'
